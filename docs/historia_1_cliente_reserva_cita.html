@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reservar Cita - App para Barberos</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        /* Custom colors inspired by typical barber shop aesthetics */
+        :root {
+            --barber-dark: #2c3e50;
+            --barber-red: #e74c3c;
+            --barber-light: #ecf0f1;
+            --barber-gold: #f39c12;
+        }
+        
+        .navbar-brand {
+            font-weight: bold;
+            font-size: 1.5rem;
+        }
+        
+        .feature-card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .feature-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .btn-barber {
+            background-color: var(--barber-red);
+            border-color: var(--barber-red);
+        }
+        
+        .btn-barber:hover {
+            background-color: #c0392b;
+            border-color: #c0392b;
+        }
+        
+        .time-slot {
+            aspect-ratio: 1;
+            border-radius: 10px;
+            border: 2px solid #ddd;
+            font-weight: 500;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        
+        .time-slot:hover:not(.disabled) {
+            background-color: #f8f9fa;
+            border-color: var(--barber-red);
+            color: var(--barber-red);
+        }
+        
+        .time-slot.selected {
+            background-color: var(--barber-red);
+            color: white;
+            border-color: var(--barber-red);
+        }
+        
+        .time-slot.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            border-color: #eee;
+        }
+        
+        .service-card {
+            border: 2px solid #eee;
+            border-radius: 12px;
+            padding: 1.5rem;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        .service-card:hover {
+            border-color: var(--barber-red);
+            transform: translateY(-3px);
+            box-shadow: 0 4px 12px rgba(231, 76, 60, 0.15);
+        }
+        
+        .service-card.selected {
+            border-color: var(--barber-red);
+            background-color: rgba(231, 76, 60, 0.05);
+        }
+        
+        .service-card h5 {
+            color: var(--barber-dark);
+            margin-bottom: 0.5rem;
+        }
+        
+        .service-card p {
+            color: #666;
+            font-size: 0.9rem;
+            margin: 0.25rem 0;
+        }
+        
+        .service-card .price {
+            font-weight: bold;
+            color: var(--barber-red);
+            font-size: 1.1rem;
+        }
+        
+        .step-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        
+        .step-number {
+            background-color: var(--barber-red);
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 1rem;
+            flex-shrink: 0;
+        }
+        
+        @media (max-width: 768px) {
+            .time-slot {
+                width: 60px;
+                height: 60px;
+                font-size: 0.85rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="#">App Barberos</a>
+            <div class="navbar-text ms-auto">
+                <span class="me-3">Hola, Daniel</span>
+                <a href="#" class="text-white-50">Salir</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card mb-4 shadow-sm">
+                    <div class="card-body">
+                        <h2 class="card-title text-center mb-4">Reservar tu Cita</h2>
+                        <p class="text-muted text-center mb-4">Selecciona tu barbero, fecha, hora y servicio preferido</p>
+                        
+                        <!-- Progress Steps -->
+                        <div class="d-flex justify-content-center mb-4">
+                            <div class="step">
+                                <div class="step-number">1</div>
+                                <div class="step-text">Barbero</div>
+                            </div>
+                            <div>
+                                <hr class="w-100 position-absolute top-50 start-50 translate-middle-x border-2 border-dark-subtle" style="width: 50px;">
+                            </div>
+                            <div class="step">
+                                <div class="step-number">2</div>
+                                <div class="step-text">Fecha</div>
+                            </div>
+                            <div>
+                                <hr class="w-100 position-absolute top-50 start-50 translate-middle-x border-2 border-dark-subtle" style="width: 50px;">
+                            </div>
+                            <div class="step">
+                                <div class="step-number">3</div>
+                                <div class="step-text">Hora</div>
+                            </div>
+                            <div>
+                                <hr class="w-100 position-absolute top-50 start-50 translate-middle-x border-2 border-dark-subtle" style="width: 50px;">
+                            </div>
+                            <div class="step">
+                                <div class="step-number">4</div>
+                                <div class="step-text">Servicio</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 1: Barber Selection -->
+                        <div id="step1" class="step-content">
+                            <h5 class="mb-3">Paso 1: Selecciona tu Barbero</h5>
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <div class="card h-100 barber-card cursor-pointer" data-barber="Juan Pérez">
+                                        <img src="https://randomuser.me/api/portraits/men/32.jpg" class="card-img-top" alt="Juan Pérez" style="height: 180px; object-fit: cover;">
+                                        <div class="card-body">
+                                            <h5 class="card-title">Juan Pérez</h5>
+                                            <p class="card-text text-muted small">Especialista en Cortes Modernos</p>
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <span class="badge bg-warning text-dark">4.8★</span>
+                                                <span>5 años exp.</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card h-100 barber-card cursor-pointer" data-barber="María García">
+                                        <img src="https://randomuser.me/api/portraits/women/44.jpg" class="card-img-top" alt="María García" style="height: 180px; object-fit: cover;">
+                                        <div class="card-body">
+                                            <h5 class="card-title">María García</h5>
+                                            <p class="card-text text-muted small">Experta en Barbería Clásica</p>
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <span class="badge bg-success text-light">4.9★</span>
+                                                <span>7 años exp.</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card h-100 barber-card cursor-pointer" data-barber="Carlos López">
+                                        <img src="https://randomuser.me/api/portraits/men/41.jpg" class="card-img-top" alt="Carlos López" style="height: 180px; object-fit: cover;">
+                                        <div class="card-body">
+                                            <h5 class="card-title">Carlos López</h5>
+                                            <p class="card-text text-muted small">Master en Diseño de Barbas</p>
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <span class="badge bg-info text-light">4.7★</span>
+                                                <span>4 años exp.</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 2: Date Selection -->
+                        <div id="step2" class="step-content d-none">
+                            <h5 class="mb-3">Paso 2: Selecciona la Fecha</h5>
+                            <input type="date" class="form-control mb-4" id="dateInput" min="2026-05-12">
+                            <div id="selectedDateInfo" class="alert alert-info d-none">
+                                Fecha seleccionada: <span id="displayDate"></span>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 3: Time Selection -->
+                        <div id="step3" class="step-content d-none">
+                            <h5 class="mb-3">Paso 3: Selecciona la Hora</h5>
+                            <p class="text-muted mb-3">Horarios disponibles para la fecha seleccionada</p>
+                            <div class="row g-3" id="timeSlotsContainer">
+                                <!-- Time slots will be populated by JS -->
+                            </div>
+                        </div>
+                        
+                        <!-- Step 4: Service Selection -->
+                        <div id="step4" class="step-content d-none">
+                            <h5 class="mb-3">Paso 4: Selecciona tu Servicio</h5>
+                            <div class="row g-3" id="servicesContainer">
+                                <!-- Service cards will be populated by JS -->
+                            </div>
+                        </div>
+                        
+                        <!-- Confirmation Button -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-5">
+                            <button id="prevBtn" class="btn btn-outline-secondary">← Anterior</button>
+                            <button id="nextBtn" class="btn btn-barber">Siguiente →</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal de Confirmación -->
+    <div class="modal fade" id="confirmationModal" tabindex="-1" aria-labelledby="confirmationModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="confirmationModalLabel">¡Cita Confirmada!</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="text-center mb-4">
+                        <div class="display-4 text-success"><i class="bi bi-check-circle"></i></div>
+                        <h4>Tu cita ha sido reservada</h4>
+                    </div>
+                    <div id="bookingDetails" class="text-center">
+                        <!-- Booking details will be populated here -->
+                    </div>
+                    <div class="alert alert-info mt-4">
+                        <small>
+                            <strong>Importante:</strong> Pago en efectivo en la barbería.<br>
+                            Recibirás una notificación push 30 minutos antes de tu cita.<br>
+                            No puedes tener dos citas abiertas simultáneamente.
+                        </small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // State management
+            const state = {
+                selectedBarber: null,
+                selectedDate: null,
+                selectedTime: null,
+                selectedService: null
+            };
+            
+            // DOM Elements
+            const stepContents = document.querySelectorAll('.step-content');
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const dateInput = document.getElementById('dateInput');
+            const selectedDateInfo = document.getElementById('selectedDateInfo');
+            const displayDate = document.getElementById('displayDate');
+            const timeSlotsContainer = document.getElementById('timeSlotsContainer');
+            const servicesContainer = document.getElementById('servicesContainer');
+            const confirmationModal = new bootstrap.Modal(document.getElementById('confirmationModal'));
+            const bookingDetails = document.getElementById('bookingDetails');
+            
+            // Barber cards
+            const barberCards = document.querySelectorAll('.barber-card');
+            
+            // Initialize
+            let currentStep = 1;
+            showStep(currentStep);
+            
+            // Barber Selection
+            barberCards.forEach(card => {
+                card.addEventListener('click', function() {
+                    // Remove selection from all cards
+                    barberCards.forEach(c => c.classList.remove('selected-barber', 'border-3', 'border-barber-red'));
+                    // Add selection to clicked card
+                    this.classList.add('selected-barber', 'border-3', 'border-barber-red');
+                    state.selectedBarber = this.dataset.barber;
+                    // Update next button state
+                    updateNextButton();
+                });
+            });
+            
+            // Date Selection
+            dateInput.addEventListener('change', function() {
+                if (this.value) {
+                    state.selectedDate = this.value;
+                    const dateObj = new Date(this.value);
+                    const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+                    displayDate.textContent = dateObj.toLocaleDateString('es-ES', options);
+                    selectedDateInfo.classList.remove('d-none');
+                    // Generate time slots for selected date
+                    generateTimeSlots();
+                    updateNextButton();
+                } else {
+                    state.selectedDate = null;
+                    selectedDateInfo.classList.add('d-none');
+                    updateNextButton();
+                }
+            });
+            
+            // Navigation
+            prevBtn.addEventListener('click', function() {
+                if (currentStep > 1) {
+                    currentStep--;
+                    showStep(currentStep);
+                }
+            });
+            
+            nextBtn.addEventListener('click', function() {
+                if (currentStep < 4) {
+                    // Validate current step before proceeding
+                    if (validateStep(currentStep)) {
+                        currentStep++;
+                        showStep(currentStep);
+                    }
+                } else {
+                    // Final step - show confirmation
+                    showConfirmation();
+                }
+            });
+            
+            // Functions
+            function showStep(step) {
+                // Hide all steps
+                stepContents.forEach(content => content.classList.add('d-none'));
+                // Show current step
+                document.getElementById('step' + step).classList.remove('d-none');
+                
+                // Update button states
+                if (step === 1) {
+                    prevBtn.classList.add('d-none');
+                } else {
+                    prevBtn.classList.remove('d-none');
+                }
+                
+                if (step === 4) {
+                    nextBtn.textContent = 'Confirmar Cita';
+                } else {
+                    nextBtn.textContent = 'Siguiente →';
+                }
+                
+                updateNextButton();
+                
+                // Update progress indicators
+                updateProgressIndicators(step);
+            }
+            
+            function validateStep(step) {
+                switch(step) {
+                    case 1:
+                        return state.selectedBarber !== null;
+                    case 2:
+                        return state.selectedDate !== null;
+                    case 3:
+                        return state.selectedTime !== null;
+                    case 4:
+                        return state.selectedService !== null;
+                    default:
+                        return false;
+                }
+            }
+            
+            function updateNextButton() {
+                if (currentStep === 4) {
+                    nextBtn.disabled = !state.selectedService;
+                } else {
+                    // Enable/disable based on current step validation
+                    nextBtn.disabled = !validateStep(currentStep);
+                }
+            }
+            
+            function updateProgressIndicators(currentStep) {
+                // Update step numbers
+                document.querySelectorAll('.step-number').forEach((num, index) => {
+                    const stepNum = parseInt(num.textContent);
+                    if (stepNum < currentStep) {
+                        num.style.backgroundColor = '#28a745'; // Completed - green
+                    } else if (stepNum === currentStep) {
+                        num.style.backgroundColor = '#dc3545'; // Current - red
+                    } else {
+                        num.style.backgroundColor = '#6c757d'; // Pending - gray
+                    }
+                });
+                
+                // Update step text colors
+                document.querySelectorAll('.step-text').forEach((text, index) => {
+                    const stepNum = parseInt(index + 1);
+                    if (stepNum < currentStep) {
+                        text.style.color = '#28a745'; // Completed - green
+                    } else if (stepNum === currentStep) {
+                        text.style.color = '#dc3545'; // Current - red
+                    } else {
+                        text.style.color = '#6c757d'; // Pending - gray
+                    }
+                });
+                
+                // Update connecting lines
+                document.querySelectorAll('hr').forEach((line, index) => {
+                    const stepNum = parseInt(index + 1);
+                    if (stepNum < currentStep) {
+                        line.style.borderColor = '#28a745'; // Completed - green
+                    } else if (stepNum === currentStep) {
+                        line.style.borderColor = '#dc3545'; // Current - red
+                    } else {
+                        line.style.borderColor = '#dee2e6'; // Pending - light gray
+                    }
+                });
+            }
+            
+            function generateTimeSlots() {
+                // Clear existing slots
+                timeSlotsContainer.innerHTML = '';
+                
+                // Define working hours (9:00 - 14:00 and 16:00 - 20:00)
+                const timeSlots = [
+                    '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
+                    '12:00', '12:30', '14:00', '14:30', '15:00', '15:30',
+                    '16:00', '16:30', '17:00', '17:30', '18:00', '18:30',
+                    '19:00', '19:30', '20:00'
+                ];
+                
+                // Simulate some booked slots (in real app, this would come from API)
+                const bookedSlots = ['10:00', '11:30', '14:00', '16:30', '19:00'];
+                
+                timeSlots.forEach(time => {
+                    const slot = document.createElement('div');
+                    slot.className = 'col-2 col-md-1 time-slot';
+                    slot.textContent = time;
+                    
+                    if (bookedSlots.includes(time)) {
+                        slot.classList.add('disabled');
+                    } else {
+                        slot.addEventListener('click', function() {
+                            // Remove selection from all slots
+                            timeSlotsContainer.querySelectorAll('.time-slot').forEach(s => {
+                                s.classList.remove('selected');
+                            });
+                            // Add selection to clicked slot
+                            this.classList.add('selected');
+                            state.selectedTime = this.textContent;
+                            updateNextButton();
+                        });
+                    }
+                    
+                    timeSlotsContainer.appendChild(slot);
+                });
+            }
+            
+            function populateServices() {
+                // Clear existing services
+                servicesContainer.innerHTML = '';
+                
+                const services = [
+                    {
+                        id: 'corte',
+                        name: 'Corte de Pelo',
+                        description: 'Incluye lavado, corte y peinado',
+                        price: 15,
+                        icon: 'bi-scissors'
+                    },
+                    {
+                        id: 'barba',
+                        name: 'Barba y Diseño',
+                        description: 'Afeitado, definición y cuidado de barba',
+                        price: 12,
+                        icon: 'bi-brush'
+                    },
+                    {
+                        id: 'combo',
+                        name: 'Corte + Barba',
+                        description: 'Servicio completo de corte y barba',
+                        price: 25,
+                        icon: 'bi-bundle'
+                    }
+                ];
+                
+                services.forEach(service => {
+                    const serviceCard = document.createElement('div');
+                    serviceCard.className = 'col-md-4 service-card cursor-pointer';
+                    serviceCard.dataset.service = service.id;
+                    serviceCard.innerHTML = `
+                        <div class="d-flex align-items-start mb-3">
+                            <div class="feature-icon bg-light text-danger me-3">
+                                <i class="bi ${service.icon}"></i>
+                            </div>
+                            <div>
+                                <h5>${service.name}</h5>
+                                <p class="text-muted mb-2">${service.description}</p>
+                                <div class="fw-bold text-danger">$${service.price}</div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    serviceCard.addEventListener('click', function() {
+                        // Remove selection from all cards
+                        servicesContainer.querySelectorAll('.service-card').forEach(card => {
+                            card.classList.remove('selected', 'border-2', 'border-barber-red');
+                        });
+                        // Add selection to clicked card
+                        this.classList.add('selected', 'border-2', 'border-barber-red');
+                        state.selectedService = this.dataset.service;
+                        updateNextButton();
+                    });
+                    
+                    servicesContainer.appendChild(serviceCard);
+                });
+            }
+            
+            function showConfirmation() {
+                // Populate booking details
+                bookingDetails.innerHTML = `
+                    <p><strong>Barbero:</strong> ${state.selectedBarber}</p>
+                    <p><strong>Fecha:</strong> ${displayDate.textContent}</p>
+                    <p><strong>Hora:</strong> ${state.selectedTime}</p>
+                    <p><strong>Servicio:</strong> 
+                        ${state.selectedService === 'corte' ? 'Corte de Pelo' : 
+                         state.selectedService === 'barba' ? 'Barba y Diseño' : 
+                         'Corte + Barba'}
+                    </p>
+                `;
+                
+                // Show modal
+                confirmationModal.show();
+                
+                // Reset form after confirmation (optional)
+                setTimeout(() => {
+                    resetForm();
+                }, 3000);
+            }
+            
+            function resetForm() {
+                // Reset state
+                state.selectedBarber = null;
+                state.selectedDate = null;
+                state.selectedTime = null;
+                state.selectedService = null;
+                
+                // Reset UI
+                barberCards.forEach(card => card.classList.remove('selected-barber', 'border-3', 'border-barber-red'));
+                dateInput.value = '';
+                selectedDateInfo.classList.add('d-none');
+                timeSlotsContainer.innerHTML = '';
+                servicesContainer.querySelectorAll('.service-card').forEach(card => {
+                    card.classList.remove('selected', 'border-2', 'border-barber-red');
+                });
+                
+                // Go back to first step
+                currentStep = 1;
+                showStep(currentStep);
+            }
+            
+            // Initialize services
+            populateServices();
+            
+            // Add some barber shop colors to variables
+            document.documentElement.style.setProperty('--barber-red', '#e74c3c');
+            document.documentElement.style.setProperty('--barber-dark', '#2c3e50');
+            document.documentElement.style.setProperty('--barber-light', '#ecf0f1');
+            document.documentElement.style.setProperty('--barber-gold', '#f39c12');
+        });
+    </script>
+</body>
+</html>
