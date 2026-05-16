@@ -1,6 +1,6 @@
 "use client";
-import { useState } from "react";
-import { Scissors, Mail, Lock, User } from "lucide-react";
+import { Suspense, useState } from "react";
+import { Scissors, Mail, Lock, User, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
@@ -24,10 +24,10 @@ function translateError(msg) {
   for (const [en, es] of Object.entries(AUTH_ERRORS)) {
     if (msg.toLowerCase().includes(en.toLowerCase())) return es;
   }
-  return msg; // si no hay traducción, mostrar tal cual
+  return msg;
 }
 
-export default function Login() {
+function LoginForm() {
   const searchParams = useSearchParams();
   const [mode, setMode] = useState(searchParams.get("mode") === "register" ? "register" : "login");
   const [type, setType] = useState(searchParams.get("type") === "barbero" ? "barbero" : "cliente");
@@ -38,9 +38,7 @@ export default function Login() {
   const supabase = createClient();
 
   const [loginData, setLoginData] = useState({ email: "", password: "" });
-  const [regData, setRegData] = useState({
-    name: "", email: "", password: ""
-  });
+  const [regData, setRegData] = useState({ name: "", email: "", password: "" });
 
   async function handleLogin(e) {
     e.preventDefault();
@@ -81,17 +79,105 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen grid md:grid-cols-2 bg-background">
+    <div className="w-full max-w-sm">
+      {/* Header móvil */}
+      <div className="flex items-center gap-2 mb-8 md:hidden">
+        <div className="h-8 w-8 rounded-lg bg-gradient-gold flex items-center justify-center">
+          <Scissors className="h-4 w-4 text-primary-foreground" />
+        </div>
+        <span style={{ fontFamily: "var(--font-display)" }} className="text-lg font-bold">NAVAJA</span>
+      </div>
 
+      <p className="text-xs font-mono tracking-[0.2em] uppercase text-gold mb-2">
+        {mode === "login" ? "Bienvenido" : "Crear cuenta"}
+      </p>
+      <h1 style={{ fontFamily: "var(--font-display)" }} className="text-3xl mb-1">
+        {mode === "login" ? "Iniciar sesión" : "Regístrate"}
+      </h1>
+      <p className="text-sm text-muted-foreground mb-8">
+        {mode === "login" ? "Reserva tu próxima cita en segundos." : "Únete como cliente o barbero."}
+      </p>
+
+      {error && (
+        <div className="mb-4 text-sm text-red-400 bg-red-400/10 border border-red-400/20 rounded-xl px-4 py-3">
+          {error}
+        </div>
+      )}
+      {success && (
+        <div className="mb-4 text-sm text-green-400 bg-green-400/10 border border-green-400/20 rounded-xl px-4 py-3">
+          {success}
+        </div>
+      )}
+
+      {mode === "register" && (
+        <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-muted mb-4">
+          {["cliente", "barbero"].map(t => (
+            <button key={t} onClick={() => setType(t)}
+              className={`text-xs py-2.5 rounded-lg capitalize transition-all ${
+                type === t
+                  ? "bg-gradient-gold text-primary-foreground font-medium"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}>
+              Soy {t}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {mode === "login" && (
+        <form onSubmit={handleLogin} className="space-y-3">
+          <Field icon={<Mail className="h-4 w-4" />} placeholder="email@ejemplo.com" type="email"
+            value={loginData.email} onChange={e => setLoginData({ ...loginData, email: e.target.value })} required />
+          <Field icon={<Lock className="h-4 w-4" />} placeholder="Contraseña" type="password"
+            value={loginData.password} onChange={e => setLoginData({ ...loginData, password: e.target.value })} required />
+          <button type="button" className="text-xs text-muted-foreground hover:text-gold transition-colors">
+            ¿Olvidaste tu contraseña?
+          </button>
+          <button type="submit" disabled={loading}
+            className="w-full mt-2 bg-gradient-gold text-primary-foreground font-medium py-3 rounded-xl shadow-gold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2">
+            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+            {loading ? "Entrando..." : "Entrar"}
+          </button>
+        </form>
+      )}
+
+      {mode === "register" && (
+        <form onSubmit={handleRegister} className="space-y-3">
+          <Field icon={<User className="h-4 w-4" />} placeholder="Nombre completo"
+            value={regData.name} onChange={e => setRegData({ ...regData, name: e.target.value })} required />
+          <Field icon={<Mail className="h-4 w-4" />} placeholder="email@ejemplo.com" type="email"
+            value={regData.email} onChange={e => setRegData({ ...regData, email: e.target.value })} required />
+          <Field icon={<Lock className="h-4 w-4" />} placeholder="Contraseña (mín. 8)" type="password"
+            value={regData.password} onChange={e => setRegData({ ...regData, password: e.target.value })} required />
+          <button type="submit" disabled={loading}
+            className="w-full bg-gradient-gold text-primary-foreground font-medium py-3 rounded-xl shadow-gold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2">
+            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+            {loading ? "Creando cuenta..." : "Crear cuenta"}
+          </button>
+          <p className="text-[10px] text-muted-foreground text-center pt-1">
+            Recibirás un email de verificación. Tus datos se guardan cifrados.
+          </p>
+        </form>
+      )}
+
+      <div className="text-center text-xs text-muted-foreground mt-6">
+        {mode === "login" ? "¿No tienes cuenta? " : "¿Ya tienes cuenta? "}
+        <button
+          onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); setSuccess(""); }}
+          className="text-gold hover:underline transition-all">
+          {mode === "login" ? "Regístrate" : "Inicia sesión"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default function Login() {
+  return (
+    <div className="min-h-screen grid md:grid-cols-2 bg-background">
       {/* Panel izquierdo — imagen hero */}
       <div className="relative hidden md:block">
-        <Image
-          src="/hero-barber.jpg"
-          alt="Barbería"
-          fill
-          className="object-cover"
-          priority
-        />
+        <Image src="/hero-barber.jpg" alt="Barbería" fill className="object-cover" priority />
         <div className="absolute inset-0 bg-gradient-to-br from-background/80 via-background/40 to-transparent" />
         <div className="relative h-full flex flex-col justify-between p-10">
           <div className="flex items-center gap-3">
@@ -103,7 +189,6 @@ export default function Login() {
             </span>
           </div>
           <div>
-            <p className="text-xs font-mono tracking-[0.2em] uppercase text-gold mb-2">Historia 11</p>
             <h2 style={{ fontFamily: "var(--font-display)" }} className="text-4xl max-w-sm leading-tight">
               El estilo empieza con una buena cita.
             </h2>
@@ -113,129 +198,13 @@ export default function Login() {
 
       {/* Panel derecho — formulario */}
       <div className="flex items-center justify-center p-6 md:p-12">
-        <div className="w-full max-w-sm">
-
-          {/* Header móvil */}
-          <div className="flex items-center gap-2 mb-8 md:hidden">
-            <div className="h-8 w-8 rounded-lg bg-gradient-gold flex items-center justify-center">
-              <Scissors className="h-4 w-4 text-primary-foreground" />
-            </div>
-            <span style={{ fontFamily: "var(--font-display)" }} className="text-lg font-bold">NAVAJA</span>
+        <Suspense fallback={
+          <div className="flex items-center justify-center">
+            <Loader2 className="h-6 w-6 animate-spin text-gold" />
           </div>
-
-          <p className="text-xs font-mono tracking-[0.2em] uppercase text-gold mb-2">
-            {mode === "login" ? "Bienvenido" : "Crear cuenta"}
-          </p>
-          <h1 style={{ fontFamily: "var(--font-display)" }} className="text-3xl mb-1">
-            {mode === "login" ? "Iniciar sesión" : "Regístrate"}
-          </h1>
-          <p className="text-sm text-muted-foreground mb-8">
-            {mode === "login" ? "Reserva tu próxima cita en segundos." : "Únete como cliente o barbero."}
-          </p>
-
-          {/* Alertas */}
-          {error && (
-            <div className="mb-4 text-sm text-red-400 bg-red-400/10 border border-red-400/20 rounded-xl px-4 py-3">
-              {error}
-            </div>
-          )}
-          {success && (
-            <div className="mb-4 text-sm text-green-400 bg-green-400/10 border border-green-400/20 rounded-xl px-4 py-3">
-              {success}
-            </div>
-          )}
-
-          {/* Selector tipo usuario (solo en registro) */}
-          {mode === "register" && (
-            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-muted mb-4">
-              {["cliente", "barbero"].map(t => (
-                <button key={t} onClick={() => setType(t)}
-                  className={`text-xs py-2.5 rounded-lg capitalize transition-all ${
-                    type === t
-                      ? "bg-gradient-gold text-primary-foreground font-medium"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}>
-                  Soy {t}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Formulario Login */}
-          {mode === "login" && (
-            <form onSubmit={handleLogin} className="space-y-3">
-              <Field
-                icon={<Mail className="h-4 w-4" />}
-                placeholder="email@ejemplo.com"
-                type="email"
-                value={loginData.email}
-                onChange={e => setLoginData({ ...loginData, email: e.target.value })}
-                required
-              />
-              <Field
-                icon={<Lock className="h-4 w-4" />}
-                placeholder="Contraseña"
-                type="password"
-                value={loginData.password}
-                onChange={e => setLoginData({ ...loginData, password: e.target.value })}
-                required
-              />
-              <button type="button" className="text-xs text-muted-foreground hover:text-gold transition-colors">
-                ¿Olvidaste tu contraseña?
-              </button>
-              <button type="submit" disabled={loading}
-                className="w-full mt-2 bg-gradient-gold text-primary-foreground font-medium py-3 rounded-xl shadow-gold hover:opacity-90 transition-opacity disabled:opacity-50">
-                {loading ? "Entrando..." : "Entrar"}
-              </button>
-            </form>
-          )}
-
-          {/* Formulario Registro */}
-          {mode === "register" && (
-            <form onSubmit={handleRegister} className="space-y-3">
-              <Field
-                icon={<User className="h-4 w-4" />}
-                placeholder="Nombre completo"
-                value={regData.name}
-                onChange={e => setRegData({ ...regData, name: e.target.value })}
-                required
-              />
-              <Field
-                icon={<Mail className="h-4 w-4" />}
-                placeholder="email@ejemplo.com"
-                type="email"
-                value={regData.email}
-                onChange={e => setRegData({ ...regData, email: e.target.value })}
-                required
-              />
-              <Field
-                icon={<Lock className="h-4 w-4" />}
-                placeholder="Contraseña (mín. 8)"
-                type="password"
-                value={regData.password}
-                onChange={e => setRegData({ ...regData, password: e.target.value })}
-                required
-              />
-              <button type="submit" disabled={loading}
-                className="w-full bg-gradient-gold text-primary-foreground font-medium py-3 rounded-xl shadow-gold hover:opacity-90 transition-opacity disabled:opacity-50">
-                {loading ? "Creando cuenta..." : "Crear cuenta"}
-              </button>
-              <p className="text-[10px] text-muted-foreground text-center pt-1">
-                Recibirás un email de verificación. Tus datos se guardan cifrados.
-              </p>
-            </form>
-          )}
-
-          {/* Toggle login / registro */}
-          <div className="text-center text-xs text-muted-foreground mt-6">
-            {mode === "login" ? "¿No tienes cuenta? " : "¿Ya tienes cuenta? "}
-            <button
-              onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); setSuccess(""); }}
-              className="text-gold hover:underline transition-all">
-              {mode === "login" ? "Regístrate" : "Inicia sesión"}
-            </button>
-          </div>
-        </div>
+        }>
+          <LoginForm />
+        </Suspense>
       </div>
     </div>
   );
