@@ -276,7 +276,12 @@ export default function ReservarPage({ barbers, services, clientId }) {
                   </div>
                 )}
                 <div className="font-medium text-sm">{b.name}</div>
-                <div className="text-[11px] text-muted-foreground">★ {b.rating}</div>
+                <div className="text-[11px] text-muted-foreground mt-0.5">
+                  {b.rating
+                    ? <span className="text-gold">★ {b.rating} <span className="text-muted-foreground">({b.reviewsCount})</span></span>
+                    : <span>Sin reseñas aún</span>
+                  }
+                </div>
               </button>
             ))}
           </div>

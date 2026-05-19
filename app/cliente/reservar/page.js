@@ -22,19 +22,32 @@ export default async function Page() {
     .eq("is_active", true);
 
   const barberIds = dbBarbers?.map(b => b.id) ?? [];
-  const { data: dbServices } = barberIds.length
-    ? await supabase.from("services").select("id, name, barber_id, price, duration_minutes, is_active")
-        .in("barber_id", barberIds).eq("is_active", true).order("name")
-    : { data: [] };
 
-  const barbers = (dbBarbers ?? []).map(b => ({
-    id:     b.id,
-    dbId:   b.id,
-    userId: b.user_id,
-    name:   b.display_name || `${b.profiles?.first_name ?? ""} ${b.profiles?.last_name ?? ""}`.trim(),
-    photo:  b.profiles?.avatar_url ?? null,
-    rating: null,
-  }));
+  const [{ data: dbServices }, { data: ratings }] = await Promise.all([
+    barberIds.length
+      ? supabase.from("services").select("id, name, barber_id, price, duration_minutes, is_active")
+          .in("barber_id", barberIds).eq("is_active", true).order("name")
+      : Promise.resolve({ data: [] }),
+    barberIds.length
+      ? supabase.from("barber_ratings").select("barber_id, avg_rating, total_reviews")
+          .in("barber_id", barberIds)
+      : Promise.resolve({ data: [] }),
+  ]);
+
+  const ratingMap = Object.fromEntries((ratings ?? []).map(r => [r.barber_id, r]));
+
+  const barbers = (dbBarbers ?? []).map(b => {
+    const r = ratingMap[b.id];
+    return {
+      id:           b.id,
+      dbId:         b.id,
+      userId:       b.user_id,
+      name:         b.display_name || `${b.profiles?.first_name ?? ""} ${b.profiles?.last_name ?? ""}`.trim(),
+      photo:        b.profiles?.avatar_url ?? null,
+      rating:       r ? Number(r.avg_rating).toFixed(1) : null,
+      reviewsCount: r?.total_reviews ?? 0,
+    };
+  });
 
   const services = (dbServices ?? []).map(s => ({
     id: s.id, name: s.name, barberId: s.barber_id, duration: s.duration_minutes, price: s.price,
