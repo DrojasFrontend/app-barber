@@ -16,6 +16,17 @@ export default async function Page() {
 
   if (profile?.user_type !== "cliente") redirect("/");
 
+  // Bloquear si ya tiene una cita activa
+  const { data: activeAppt } = await supabase
+    .from("appointments")
+    .select("id")
+    .eq("client_id", user.id)
+    .in("status", ["pending", "confirmed"])
+    .limit(1)
+    .single();
+
+  if (activeAppt) redirect("/cliente/citas");
+
   const { data: dbBarbers } = await supabase
     .from("barbers")
     .select("id, user_id, barbershop_id, display_name, profiles!barbers_user_id_fkey(first_name, last_name, avatar_url)")
